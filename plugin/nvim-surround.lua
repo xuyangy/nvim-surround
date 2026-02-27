@@ -25,7 +25,7 @@ vim.g.nvim_surround_no_visual_mappings = vim.g.nvim_surround_no_visual_mappings 
 -- Boolean value determining if the default insert mode keymaps are set.
 ---@type boolean
 vim.g.nvim_surround_no_insert_mappings = vim.g.nvim_surround_no_insert_mappings or false
--- Boolean value determining if the default `di`/`da`/`ci`/`ca` textobject prefix mappings are set.
+-- Boolean value determining if the default textobject prefix mappings are set.
 ---@type boolean
 vim.g.nvim_surround_no_textobject_mappings = vim.g.nvim_surround_no_textobject_mappings or false
 
@@ -72,6 +72,18 @@ if not vim.g.nvim_surround_no_mappings then
             })
             vim.keymap.set("n", "ca", "<Plug>(nvim-surround-change-around-prefix)", {
                 desc = "Change around textobject, with marker selection when ambiguous",
+            })
+            vim.keymap.set("n", "yi", "<Plug>(nvim-surround-yank-inner-prefix)", {
+                desc = "Yank inside textobject, with marker selection when ambiguous",
+            })
+            vim.keymap.set("n", "ya", "<Plug>(nvim-surround-yank-around-prefix)", {
+                desc = "Yank around textobject, with marker selection when ambiguous",
+            })
+            vim.keymap.set("n", "vi", "<Plug>(nvim-surround-visual-inner-prefix)", {
+                desc = "Visual inside textobject, with marker selection when ambiguous",
+            })
+            vim.keymap.set("n", "va", "<Plug>(nvim-surround-visual-around-prefix)", {
+                desc = "Visual around textobject, with marker selection when ambiguous",
             })
         end
     end
@@ -197,6 +209,34 @@ vim.keymap.set("n", "<Plug>(nvim-surround-change-around-prefix)", function()
     return require("nvim-surround").textobject_operator_callback("c", "a")
 end, {
     desc = "Change around textobject, with marker selection when ambiguous",
+    expr = true,
+    silent = true,
+})
+vim.keymap.set("n", "<Plug>(nvim-surround-yank-inner-prefix)", function()
+    return require("nvim-surround").textobject_operator_callback("y", "i")
+end, {
+    desc = "Yank inside textobject, with marker selection when ambiguous",
+    expr = true,
+    silent = true,
+})
+vim.keymap.set("n", "<Plug>(nvim-surround-yank-around-prefix)", function()
+    return require("nvim-surround").textobject_operator_callback("y", "a")
+end, {
+    desc = "Yank around textobject, with marker selection when ambiguous",
+    expr = true,
+    silent = true,
+})
+vim.keymap.set("n", "<Plug>(nvim-surround-visual-inner-prefix)", function()
+    return require("nvim-surround").textobject_operator_callback("v", "i")
+end, {
+    desc = "Visual inside textobject, with marker selection when ambiguous",
+    expr = true,
+    silent = true,
+})
+vim.keymap.set("n", "<Plug>(nvim-surround-visual-around-prefix)", function()
+    return require("nvim-surround").textobject_operator_callback("v", "a")
+end, {
+    desc = "Visual around textobject, with marker selection when ambiguous",
     expr = true,
     silent = true,
 })

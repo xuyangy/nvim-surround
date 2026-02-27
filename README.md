@@ -75,9 +75,10 @@ before/after the selection, while surrounding with the closing delimiter (e.g.
 can be found in
 [`:h nvim-surround.usage`](https://github.com/kylechui/nvim-surround/blob/main/doc/nvim-surround.txt).
 
-### Textobject Prefix Mappings (`di`/`da`/`ci`/`ca`)
+### Textobject Prefix Mappings (`di`/`da`/`ci`/`ca`/`yi`/`ya`/`vi`/`va`)
 
-By default, `nvim-surround` also maps `di`, `da`, `ci`, and `ca` to support
+By default, `nvim-surround` also maps `di`, `da`, `ci`, `ca`, `yi`, `ya`, `vi`,
+and `va` to support
 surround-target textobjects (including aliases) with marker-based disambiguation
 when multiple matches exist.
 
@@ -86,7 +87,7 @@ If you also use
 - Surround targets are handled by `nvim-surround`.
 - Non-surround textobjects (e.g. `dif`, `daf`) are delegated to your operator-pending
   textobject mappings (including `mini.ai` mappings like `if`/`af`, if configured).
-- If you want `mini.ai` to fully own `di`/`da`/`ci`/`ca`, set
+- If you want `mini.ai` to fully own these prefixes, set
   `vim.g.nvim_surround_no_textobject_mappings = true` before loading `nvim-surround`.
 
 ## :gear: Configuration

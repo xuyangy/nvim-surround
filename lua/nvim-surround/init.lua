@@ -49,7 +49,7 @@ local fallback_textobject = function(op, scope, char)
     local op_key = vim.api.nvim_replace_termcodes(op, true, false, true)
     local obj_keys = vim.api.nvim_replace_termcodes(scope .. char, true, false, true)
     -- Insert keys at the front of typeahead so they run before any queued trailing keys.
-    -- Feed operator without remapping to avoid recursing into `di`/`da`/`ci`/`ca`,
+    -- Feed operator without remapping to avoid recursing into prefix mappings,
     -- then feed textobject with remapping so plugins like mini.ai can resolve it.
     vim.api.nvim_feedkeys(obj_keys, "mi", false)
     vim.api.nvim_feedkeys(op_key, "ni", false)
@@ -177,8 +177,9 @@ M.visual_surround = function(args)
     })
 end
 
--- Handle `di*` / `da*` / `ci*` / `ca*` with marker-based match selection.
----@param op "d"|"c"
+-- Handle `di*` / `da*` / `ci*` / `ca*` / `yi*` / `ya*` / `vi*` / `va*`
+-- with marker-based match selection.
+---@param op "d"|"c"|"y"|"v"
 ---@param scope "i"|"a"
 ---@return string
 M.textobject_operator_callback = function(op, scope)
@@ -232,23 +233,50 @@ M.apply_textobject_operator = function()
     end
 
     local start_pos = patterns.index_to_pos(pending.first_index)
-    if pending.first_index <= pending.last_index then
-        local selection = {
-            first_pos = patterns.index_to_pos(pending.first_index),
-            last_pos = patterns.index_to_pos(pending.last_index),
-        }
-        buffer.delete_selection(selection)
-        buffer.set_curpos(start_pos)
-    else
-        buffer.set_curpos(start_pos)
+    local has_range = pending.first_index <= pending.last_index
+    local end_pos = has_range and patterns.index_to_pos(pending.last_index) or nil
+
+    if pending.op == "d" or pending.op == "c" then
+        if has_range then
+            local selection = {
+                first_pos = patterns.index_to_pos(pending.first_index),
+                last_pos = patterns.index_to_pos(pending.last_index),
+            }
+            buffer.delete_selection(selection)
+            buffer.set_curpos(start_pos)
+        else
+            buffer.set_curpos(start_pos)
+        end
+
+        if pending.op == "c" then
+            if start_pos[2] > #buffer.get_line(start_pos[1]) then
+                vim.cmd("startinsert!")
+            else
+                vim.cmd.startinsert()
+            end
+        end
+        return
     end
 
-    if pending.op == "c" then
-        if start_pos[2] > #buffer.get_line(start_pos[1]) then
-            vim.cmd("startinsert!")
-        else
-            vim.cmd.startinsert()
+    if not has_range then
+        buffer.set_curpos(start_pos)
+        if pending.op == "y" then
+            vim.fn.setreg(vim.v.register, "", "v")
         end
+        return
+    end
+
+    buffer.set_curpos(start_pos)
+    vim.cmd.normal({ args = { "v" }, bang = true })
+    buffer.set_curpos(end_pos)
+
+    if pending.op == "y" then
+        vim.cmd.normal({ args = { "y" }, bang = true })
+        return
+    end
+
+    if pending.op == "v" then
+        return
     end
 end
 

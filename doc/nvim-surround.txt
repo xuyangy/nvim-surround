@@ -297,8 +297,8 @@ Boolean value determining if the default insert mode keymaps are set.
 Default value: `false`.
 
                                       *g:nvim_surround_no_textobject_mappings*
-Boolean value determining if the default `di`/`da`/`ci`/`ca` textobject-prefix
-keymaps are set.
+Boolean value determining if the default `di`/`da`/`ci`/`ca`/`yi`/`ya`/`vi`/`va`
+textobject-prefix keymaps are set.
 Default value: `false`.
 
 --------------------------------------------------------------------------------
@@ -354,17 +354,29 @@ configure their own keymaps. For example, the default keymaps are set via:
     vim.keymap.set("n", "ca", "<Plug>(nvim-surround-change-around-prefix)", {
         desc = "Change around textobject, with marker selection when ambiguous",
     })
+    vim.keymap.set("n", "yi", "<Plug>(nvim-surround-yank-inner-prefix)", {
+        desc = "Yank inside textobject, with marker selection when ambiguous",
+    })
+    vim.keymap.set("n", "ya", "<Plug>(nvim-surround-yank-around-prefix)", {
+        desc = "Yank around textobject, with marker selection when ambiguous",
+    })
+    vim.keymap.set("n", "vi", "<Plug>(nvim-surround-visual-inner-prefix)", {
+        desc = "Visual inside textobject, with marker selection when ambiguous",
+    })
+    vim.keymap.set("n", "va", "<Plug>(nvim-surround-visual-around-prefix)", {
+        desc = "Visual around textobject, with marker selection when ambiguous",
+    })
 <
 
-Note: The `di`/`da`/`ci`/`ca` keymaps are controlled by
+Note: The textobject-prefix keymaps are controlled by
 |g:nvim_surround_no_textobject_mappings|. When enabled, |nvim-surround|
 handles surround targets (including aliases) and prompts with markers for
 ambiguous matches. Non-surround textobjects are delegated to normal
 operator-pending textobject mappings.
 
-If you also use `mini.ai`, this means `nvim-surround` owns the `di`/`da`/`ci`/`ca`
-prefixes, while `mini.ai` can still handle delegated textobjects like `if`/`af`.
-To let `mini.ai` fully own `di`/`da`/`ci`/`ca`, set
+If you also use `mini.ai`, this means `nvim-surround` owns these prefixes,
+while `mini.ai` can still handle delegated textobjects like `if`/`af`.
+To let `mini.ai` fully own these prefixes, set
 |g:nvim_surround_no_textobject_mappings| to `true` before loading this plugin.
 
 --------------------------------------------------------------------------------

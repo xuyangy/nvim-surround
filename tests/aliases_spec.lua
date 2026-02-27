@@ -112,4 +112,42 @@ describe("aliases", function()
         vim.cmd("normal cifXYZ" .. esc)
         check_lines({ "foo XYZ baz" })
     end)
+
+    it("supports yi/ya/vi/va for surround targets with markers", function()
+        set_lines({ [[f"Incompatible field detected for {record_type.__name__}.{field_name}: "]] })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal yi{s")
+        assert.are.same("field_name", vim.fn.getreg('"'))
+
+        set_curpos({ 1, 1 })
+        vim.cmd("normal ya{s")
+        assert.are.same("{field_name}", vim.fn.getreg('"'))
+
+        set_curpos({ 1, 1 })
+        vim.cmd("normal vi{sy")
+        assert.are.same("field_name", vim.fn.getreg('"'))
+
+        set_curpos({ 1, 1 })
+        vim.cmd("normal va{sy")
+        assert.are.same("{field_name}", vim.fn.getreg('"'))
+    end)
+
+    it("falls back yi/ya/vi/va for non-surround targets", function()
+        set_lines({ "foo bar baz" })
+        set_curpos({ 1, 5 })
+        vim.cmd("normal yiw")
+        assert.are.same("bar", vim.fn.getreg('"'))
+
+        set_curpos({ 1, 5 })
+        vim.cmd("normal yaw")
+        assert.are.same("bar ", vim.fn.getreg('"'))
+
+        set_curpos({ 1, 5 })
+        vim.cmd("normal viwy")
+        assert.are.same("bar", vim.fn.getreg('"'))
+
+        set_curpos({ 1, 5 })
+        vim.cmd("normal vawy")
+        assert.are.same("bar ", vim.fn.getreg('"'))
+    end)
 end)
