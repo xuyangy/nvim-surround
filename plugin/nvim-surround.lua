@@ -1,5 +1,6 @@
 -- Configure default highlight group.
 vim.cmd.highlight("default link NvimSurroundHighlight Visual")
+vim.cmd.highlight("default link NvimSurroundMarker Keyword")
 -- Intercept dot repeat action and save the cursor position, but only if the user is not currently completing a surround
 -- action. This is done so `move_cursor = false` works with dot-repeating.
 vim.on_key(function(key)
@@ -24,6 +25,9 @@ vim.g.nvim_surround_no_visual_mappings = vim.g.nvim_surround_no_visual_mappings 
 -- Boolean value determining if the default insert mode keymaps are set.
 ---@type boolean
 vim.g.nvim_surround_no_insert_mappings = vim.g.nvim_surround_no_insert_mappings or false
+-- Boolean value determining if the default `di`/`da`/`ci`/`ca` textobject prefix mappings are set.
+---@type boolean
+vim.g.nvim_surround_no_textobject_mappings = vim.g.nvim_surround_no_textobject_mappings or false
 
 if not vim.g.nvim_surround_no_mappings then
     if not vim.g.nvim_surround_no_insert_mappings then
@@ -56,6 +60,20 @@ if not vim.g.nvim_surround_no_mappings then
         vim.keymap.set("n", "cS", "<Plug>(nvim-surround-change-line)", {
             desc = "Change a surrounding pair, putting replacements on new lines",
         })
+        if not vim.g.nvim_surround_no_textobject_mappings then
+            vim.keymap.set("n", "di", "<Plug>(nvim-surround-delete-inner-prefix)", {
+                desc = "Delete inside textobject, with marker selection when ambiguous",
+            })
+            vim.keymap.set("n", "da", "<Plug>(nvim-surround-delete-around-prefix)", {
+                desc = "Delete around textobject, with marker selection when ambiguous",
+            })
+            vim.keymap.set("n", "ci", "<Plug>(nvim-surround-change-inner-prefix)", {
+                desc = "Change inside textobject, with marker selection when ambiguous",
+            })
+            vim.keymap.set("n", "ca", "<Plug>(nvim-surround-change-around-prefix)", {
+                desc = "Change around textobject, with marker selection when ambiguous",
+            })
+        end
     end
     if not vim.g.nvim_surround_no_visual_mappings then
         vim.keymap.set("x", "S", "<Plug>(nvim-surround-visual)", {
@@ -151,6 +169,34 @@ vim.keymap.set("n", "<Plug>(nvim-surround-change-line)", function()
     return require("nvim-surround").change_surround({ line_mode = true })
 end, {
     desc = "Change a surrounding pair, putting replacements on new lines",
+    expr = true,
+    silent = true,
+})
+vim.keymap.set("n", "<Plug>(nvim-surround-delete-inner-prefix)", function()
+    return require("nvim-surround").textobject_operator_callback("d", "i")
+end, {
+    desc = "Delete inside textobject, with marker selection when ambiguous",
+    expr = true,
+    silent = true,
+})
+vim.keymap.set("n", "<Plug>(nvim-surround-delete-around-prefix)", function()
+    return require("nvim-surround").textobject_operator_callback("d", "a")
+end, {
+    desc = "Delete around textobject, with marker selection when ambiguous",
+    expr = true,
+    silent = true,
+})
+vim.keymap.set("n", "<Plug>(nvim-surround-change-inner-prefix)", function()
+    return require("nvim-surround").textobject_operator_callback("c", "i")
+end, {
+    desc = "Change inside textobject, with marker selection when ambiguous",
+    expr = true,
+    silent = true,
+})
+vim.keymap.set("n", "<Plug>(nvim-surround-change-around-prefix)", function()
+    return require("nvim-surround").textobject_operator_callback("c", "a")
+end, {
+    desc = "Change around textobject, with marker selection when ambiguous",
     expr = true,
     silent = true,
 })

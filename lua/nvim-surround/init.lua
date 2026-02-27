@@ -43,6 +43,18 @@ end
 M.normal_curpos = nil
 -- Detects if plugin is currently prompting the user for a motion / delimiter.
 M.pending_surround = false
+M.pending_textobject = nil
+
+local fallback_textobject = function(op, scope, char)
+    local op_key = vim.api.nvim_replace_termcodes(op, true, false, true)
+    local obj_keys = vim.api.nvim_replace_termcodes(scope .. char, true, false, true)
+    -- Insert keys at the front of typeahead so they run before any queued trailing keys.
+    -- Feed operator without remapping to avoid recursing into `di`/`da`/`ci`/`ca`,
+    -- then feed textobject with remapping so plugins like mini.ai can resolve it.
+    vim.api.nvim_feedkeys(obj_keys, "mi", false)
+    vim.api.nvim_feedkeys(op_key, "ni", false)
+    return ""
+end
 -- Add delimiters around a motion.
 ---@param args { selection: selection, delimiters: delimiter_pair, line_mode: boolean }
 ---@return "g@"|nil
@@ -165,6 +177,81 @@ M.visual_surround = function(args)
     })
 end
 
+-- Handle `di*` / `da*` / `ci*` / `ca*` with marker-based match selection.
+---@param op "d"|"c"
+---@param scope "i"|"a"
+---@return string
+M.textobject_operator_callback = function(op, scope)
+    local input = require("nvim-surround.input")
+    local patterns = require("nvim-surround.patterns")
+    local utils = require("nvim-surround.utils")
+
+    local char = input.get_char()
+    if not char then
+        return "<Esc>"
+    end
+
+    if not utils.is_configured_target(char) then
+        return fallback_textobject(op, scope, char)
+    end
+
+    local selections = utils.get_textobject_candidate(char)
+    if selections == false then
+        return "<Esc>"
+    end
+    if not selections then
+        return fallback_textobject(op, scope, char)
+    end
+
+    local first_index
+    local last_index
+    if scope == "i" then
+        first_index = patterns.pos_to_index(vim.deepcopy(selections.left.last_pos)) + 1
+        last_index = patterns.pos_to_index(vim.deepcopy(selections.right.first_pos)) - 1
+    else
+        first_index = patterns.pos_to_index(vim.deepcopy(selections.left.first_pos))
+        last_index = patterns.pos_to_index(vim.deepcopy(selections.right.last_pos))
+    end
+
+    M.pending_textobject = {
+        op = op,
+        first_index = first_index,
+        last_index = last_index,
+    }
+    return "<Cmd>lua require('nvim-surround').apply_textobject_operator()<CR>"
+end
+
+M.apply_textobject_operator = function()
+    local buffer = require("nvim-surround.buffer")
+    local patterns = require("nvim-surround.patterns")
+
+    local pending = M.pending_textobject
+    M.pending_textobject = nil
+    if not pending then
+        return
+    end
+
+    local start_pos = patterns.index_to_pos(pending.first_index)
+    if pending.first_index <= pending.last_index then
+        local selection = {
+            first_pos = patterns.index_to_pos(pending.first_index),
+            last_pos = patterns.index_to_pos(pending.last_index),
+        }
+        buffer.delete_selection(selection)
+        buffer.set_curpos(start_pos)
+    else
+        buffer.set_curpos(start_pos)
+    end
+
+    if pending.op == "c" then
+        if start_pos[2] > #buffer.get_line(start_pos[1]) then
+            vim.cmd("startinsert!")
+        else
+            vim.cmd.startinsert()
+        end
+    end
+end
+
 -- Delete a surrounding delimiter pair, if it exists.
 ---@param args { del_char: string, curpos: position }|nil
 ---@return "g@l"|nil
@@ -203,7 +290,7 @@ M.delete_surround = function(args)
 end
 
 -- Change a surrounding delimiter pair, if it exists.
----@param args { curpos: position, del_char: string, add_delimiters: add_func, line_mode: boolean }
+---@param args { curpos: position, del_char: string, add_delimiters: add_func, line_mode: boolean, selections: selections|nil }
 ---@return "g@l"|nil
 M.change_surround = function(args)
     local config = require("nvim-surround.config")
@@ -221,7 +308,7 @@ M.change_surround = function(args)
 
     buffer.set_curpos(args.curpos)
     -- Get the selections to change, as well as the delimiters to replace those selections
-    local selections = utils.get_nearest_selections(args.del_char, "change")
+    local selections = args.selections or utils.get_nearest_selections(args.del_char, "change")
     local raw_delimiters = args.add_delimiters()
     if not (selections and raw_delimiters) then
         cache.set_callback("v:lua.require'nvim-surround'.change_callback")
@@ -421,6 +508,7 @@ M.change_callback = function()
             line_mode = cache.change.line_mode,
             count = cache.change.count,
             curpos = buffer.get_curpos(),
+            selections = selections,
         })
     end
 end

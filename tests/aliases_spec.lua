@@ -1,3 +1,4 @@
+local esc = vim.api.nvim_replace_termcodes("<Esc>", true, false, true)
 local set_curpos = function(pos)
     vim.api.nvim_win_set_cursor(0, { pos[1], pos[2] - 1 })
 end
@@ -18,11 +19,11 @@ describe("aliases", function()
         set_lines({ [["This 'sentence' has `so many` types of 'quotes' in it"]] })
 
         set_curpos({ 1, 7 })
-        vim.cmd("normal dsq")
+        vim.cmd("normal dsqa")
         check_lines({ [["This sentence has `so many` types of 'quotes' in it"]] })
 
         set_curpos({ 1, 28 })
-        vim.cmd("normal dsq")
+        vim.cmd("normal dsqa")
         check_lines({ [["This sentence has so many types of 'quotes' in it"]] })
 
         set_curpos({ 1, 40 })
@@ -36,11 +37,11 @@ describe("aliases", function()
         set_lines({ [["This 'sentence' has `so many` types of 'quotes' in it"]] })
 
         set_curpos({ 1, 7 })
-        vim.cmd("normal csqB")
+        vim.cmd("normal csqaB")
         check_lines({ [["This {sentence} has `so many` types of 'quotes' in it"]] })
 
         set_curpos({ 1, 28 })
-        vim.cmd("normal csqa")
+        vim.cmd("normal csqaa")
         check_lines({ [["This {sentence} has <so many> types of 'quotes' in it"]] })
 
         set_curpos({ 1, 42 })
@@ -48,5 +49,67 @@ describe("aliases", function()
         check_lines({ [["This {sentence} has <so many> types of [quotes] in it"]] })
         vim.cmd("normal csqb")
         check_lines({ [[(This {sentence} has <so many> types of [quotes] in it)]] })
+    end)
+
+    it("can pick a specific surround when direct-char targets have multiple matches", function()
+        set_lines({ [[first "one" and "two"]] })
+        set_curpos({ 1, 1 })
+        vim.cmd('normal ds"s')
+        check_lines({ [[first "one" and two]] })
+
+        set_lines({ [[first 'one' and 'two']] })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal cs'sb")
+        check_lines({ [[first 'one' and (two)]] })
+
+        set_lines({ [[(a) (b)]] })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal ds)s")
+        check_lines({ [[(a) b]] })
+
+        set_lines({ [[f"Incompatible field detected for {record_type.__name__}.{field_name}: "]] })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal ci{sfoobar" .. esc)
+        check_lines({ [[f"Incompatible field detected for {record_type.__name__}.{foobar}: "]] })
+
+        set_lines({ [[f"Incompatible field detected for {record_type.__name__}.{field_name}: "]] })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal diss")
+        check_lines({ [[f"Incompatible field detected for {record_type.__name__}.{}: "]] })
+
+        set_lines({ [[f"Incompatible field detected for {record_type.__name__}.{field_name}: "]] })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal cassfoobar" .. esc)
+        check_lines({ [[f"Incompatible field detected for {record_type.__name__}.foobar: "]] })
+
+        set_lines({ [[f"Incompatible field detected for {record_type.__name__}.{field_name}: "]] })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal dass")
+        check_lines({ [[f"Incompatible field detected for {record_type.__name__}.: "]] })
+
+        set_lines({ [["alpha" 'beta' `gamma`]] })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal ciqdX" .. esc)
+        check_lines({ [["alpha" 'beta' `X`]] })
+    end)
+
+    it("falls back to operator-pending textobjects for non-surround targets", function()
+        vim.keymap.set("o", "if", "iw", { buffer = 0 })
+        vim.keymap.set("o", "af", "aw", { buffer = 0 })
+
+        set_lines({ "foo bar baz" })
+        set_curpos({ 1, 5 })
+        vim.cmd("normal dif")
+        check_lines({ "foo  baz" })
+
+        set_lines({ "foo bar baz" })
+        set_curpos({ 1, 5 })
+        vim.cmd("normal daf")
+        check_lines({ "foo baz" })
+
+        set_lines({ "foo bar baz" })
+        set_curpos({ 1, 5 })
+        vim.cmd("normal cifXYZ" .. esc)
+        check_lines({ "foo XYZ baz" })
     end)
 end)

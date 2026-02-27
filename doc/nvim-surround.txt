@@ -296,6 +296,11 @@ Default value: `false`.
 Boolean value determining if the default insert mode keymaps are set.
 Default value: `false`.
 
+                                      *g:nvim_surround_no_textobject_mappings*
+Boolean value determining if the default `di`/`da`/`ci`/`ca` textobject-prefix
+keymaps are set.
+Default value: `false`.
+
 --------------------------------------------------------------------------------
 3.2. Keymaps                                           *nvim-surround.keymaps*
 
@@ -337,7 +342,30 @@ configure their own keymaps. For example, the default keymaps are set via:
     vim.keymap.set("n", "cS", "<Plug>(nvim-surround-change-line)", {
         desc = "Change a surrounding pair, putting replacements on new lines",
     })
+    vim.keymap.set("n", "di", "<Plug>(nvim-surround-delete-inner-prefix)", {
+        desc = "Delete inside textobject, with marker selection when ambiguous",
+    })
+    vim.keymap.set("n", "da", "<Plug>(nvim-surround-delete-around-prefix)", {
+        desc = "Delete around textobject, with marker selection when ambiguous",
+    })
+    vim.keymap.set("n", "ci", "<Plug>(nvim-surround-change-inner-prefix)", {
+        desc = "Change inside textobject, with marker selection when ambiguous",
+    })
+    vim.keymap.set("n", "ca", "<Plug>(nvim-surround-change-around-prefix)", {
+        desc = "Change around textobject, with marker selection when ambiguous",
+    })
 <
+
+Note: The `di`/`da`/`ci`/`ca` keymaps are controlled by
+|g:nvim_surround_no_textobject_mappings|. When enabled, |nvim-surround|
+handles surround targets (including aliases) and prompts with markers for
+ambiguous matches. Non-surround textobjects are delegated to normal
+operator-pending textobject mappings.
+
+If you also use `mini.ai`, this means `nvim-surround` owns the `di`/`da`/`ci`/`ca`
+prefixes, while `mini.ai` can still handle delegated textobjects like `if`/`af`.
+To let `mini.ai` fully own `di`/`da`/`ci`/`ca`, set
+|g:nvim_surround_no_textobject_mappings| to `true` before loading this plugin.
 
 --------------------------------------------------------------------------------
 3.3. Setup                                               *nvim-surround.setup*
